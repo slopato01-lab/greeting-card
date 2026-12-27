@@ -18,6 +18,11 @@ import { t, type TextKey } from "@/lib/i18n";
  * фон тоже закрывает. Содержимое монтируется только пока окно открыто —
  * каждое открытие начинает игру заново.
  *
+ * Игра целиком помещается на экран (27.12.2026, просьба пользователя):
+ * ширину поля ограничивает --board-max, посчитанная от высоты окна —
+ * высота минус поля окна и все строки вокруг игры. На низком экране
+ * подпись прячется, чтобы полю досталось больше.
+ *
  * Раскладки в макете нет: собрана от токенов по образцу /games
  * (обращение на плашке, игра, подпись) и попапа подписки.
  */
@@ -76,7 +81,15 @@ export function GamePopup({
       className="bg-raised text-ink rounded-panel xl:rounded-panel-d backdrop:bg-ink/30 backdrop:backdrop-blur-overlay m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[440px] overflow-y-auto overscroll-contain p-0"
     >
       {open ? (
-        <div className="relative flex flex-col gap-[16px] p-[16px] xl:p-[20px]">
+        <div
+          className={[
+            "relative flex flex-col gap-[16px] p-[16px] xl:p-[20px]",
+            // Поле лабиринта в полтора раза выше ширины, остальные — квадрат.
+            kind === "maze"
+              ? "[--board-max:max(160px,calc((100dvh-350px)*0.66))]"
+              : "[--board-max:max(200px,calc(100dvh-325px))]",
+          ].join(" ")}
+        >
           <div className="flex items-center gap-[8px]">
             <p className="bg-paper font-ui caps text-badge text-ink min-h-tap flex flex-1 items-center justify-center rounded-full px-[16px] py-[10px] text-center break-words">
               {title}
@@ -95,7 +108,9 @@ export function GamePopup({
           <GameBody kind={kind} seed={seed} photos={photos} />
 
           {caption.trim() === "" ? null : (
-            <p className="font-ui caps text-badge text-body text-center break-words">{caption}</p>
+            <p className="font-ui caps text-badge text-body text-center break-words [@media(max-height:700px)]:hidden">
+              {caption}
+            </p>
           )}
 
           {action === undefined ? null : "href" in action ? (

@@ -661,6 +661,18 @@
 
   /* Угаданная пара всплывает крупно и тает — 1300 мс, как POP_MS
      в components/games/MemoryGame.tsx. Без движения её не видно вовсе. */
+  /* Плашка с подарком под «Зарегистрироваться» в шапке. */
+  .gift-note {
+    animation: gift-note 400ms ease-out both;
+  }
+
+  @keyframes gift-note {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+
   .memory-pop {
     animation: memory-pop 1300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }

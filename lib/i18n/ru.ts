@@ -1413,6 +1413,8 @@ export const ru = {
   "nav.account": "Личный кабинет",
   "nav.login": "Войти",
   "nav.register": "Зарегистрироваться",
+  "nav.register.gift": "2 открытки бесплатно после регистрации",
+  "auth.close": "Закрыть",
   "page.login.title": "Вход",
   "page.login.lead": "Пароль не нужен: пришлём на почту код из шести цифр.",
   "page.register.title": "Регистрация",

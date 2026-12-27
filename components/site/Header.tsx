@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import type { AuthMode } from "@/components/auth/AuthForm";
+import { AuthPopup } from "@/components/auth/AuthPopup";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { useAuth } from "@/lib/auth/client";
@@ -29,6 +31,10 @@ import { t, type TextKey } from "@/lib/i18n";
  * страницы под шапкой, а не сдвигает первый экран вниз (просьба
  * пользователя). Закрывается по Esc, нажатию и фокусу вне шапки —
  * поэтому ни блокировка прокрутки, ни ловушка фокуса не нужны.
+ *
+ * «Войти» и «Зарегистрироваться» с 27.12.2026 открывают попап поверх
+ * страницы (AuthPopup). Это по-прежнему ссылки на /login и /register:
+ * с Ctrl или средней кнопкой они открываются страницей в новой вкладке.
  */
 const NAV: ReadonlyArray<{ href: string; key: TextKey }> = [
   { href: "/cards", key: "nav.cards" },
@@ -39,6 +45,21 @@ const NAV: ReadonlyArray<{ href: string; key: TextKey }> = [
 const NAV_LINK =
   "font-ui caps text-body hover:text-ink active:text-ink transition-colors " +
   "aria-[current=page]:text-ink";
+
+/**
+ * Плашка «2 открытки бесплатно после регистрации» с подарком у кнопки
+ * регистрации (27.12.2026, просьба пользователя).
+ */
+function GiftNote({ className }: { className: string }) {
+  return (
+    <p
+      className={`text-ink font-ui text-note flex items-center justify-center gap-[8px] font-medium ${className}`}
+    >
+      {t("nav.register.gift")}
+      <Icon name="gift" size={20} className="shrink-0" />
+    </p>
+  );
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -51,8 +72,29 @@ export function Header() {
   const headerRef = useRef<HTMLElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   // Открыли с клавиатуры — фокус уходит в панель (см. эффект ниже).
   const focusPanel = useRef(false);
+
+  // На самих страницах входа форма уже перед глазами — обычный переход.
+  const onAuthPage = pathname === "/login" || pathname === "/register";
+  const openAuth = (mode: AuthMode) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (onAuthPage || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setOpen(false);
+    setAuthMode(mode);
+  };
+  const closeAuth = useCallback(() => {
+    setAuthMode(null);
+    // Попап открыли из панели меню, её кнопки уже нет — фокус бургеру.
+    // Событие close приходит, когда фокус формально ещё в закрытом окне.
+    const active = document.activeElement;
+    if (active === document.body || active?.closest("dialog")) burgerRef.current?.focus();
+  }, []);
+
+  // Плашка ждёт ответа сервера, чтобы не мелькать у вошедшего. В редакторе
+  // она закрыла бы его панель, на страницах входа повторяла бы вводку.
+  const giftNote = !signedIn && auth.status !== "loading" && !onAuthPage && pathname !== "/editor";
 
   // Пока панель открыта, слушаем Esc, нажатие и фокус вне шапки.
   // Все слушатели снимаются одним AbortSignal — вместе с закрытием
@@ -124,122 +166,154 @@ export function Header() {
     pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined;
 
   return (
-    <header
-      ref={headerRef}
-      className={`bg-canvas sticky top-0 z-40 border-b transition-colors ${scrolled ? "border-line" : "border-transparent"}`}
-    >
-      <div className="page-shell min-h-header xl:min-h-header-d flex items-center">
-        <Link
-          href="/"
-          className="font-display text-logo xl:text-logo-d min-h-tap inline-flex items-center gap-[10px] font-medium"
-        >
-          <Icon name="planet" size={28} className="text-gold-deep" />
-          {t("brand.name")}
-        </Link>
+    <>
+      <header
+        ref={headerRef}
+        className={`bg-canvas sticky top-0 z-40 border-b transition-colors ${scrolled ? "border-line" : "border-transparent"}`}
+      >
+        <div className="page-shell min-h-header xl:min-h-header-d flex items-center">
+          <Link
+            href="/"
+            className="font-display text-logo xl:text-logo-d min-h-tap inline-flex items-center gap-[10px] font-medium"
+          >
+            <Icon name="planet" size={28} className="text-gold-deep" />
+            {t("brand.name")}
+          </Link>
 
-        <nav aria-label={t("nav.menu")} className="hidden flex-1 justify-center xl:flex">
-          <ul className="flex items-center gap-[40px]">
-            {NAV.map((item) => (
-              <li key={item.href}>
-                {/* Подчёркивание — нижняя граница пункта, а не text-decoration:
+          <nav aria-label={t("nav.menu")} className="hidden flex-1 justify-center xl:flex">
+            <ul className="flex items-center gap-[40px]">
+              {NAV.map((item) => (
+                <li key={item.href}>
+                  {/* Подчёркивание — нижняя граница пункта, а не text-decoration:
                     так оно ровно под всей строкой и одной толщины в любом шрифте. */}
-                <Link
-                  href={item.href}
-                  aria-current={current(item.href)}
-                  className={`${NAV_LINK} text-nav-d min-h-tap min-w-tap aria-[current=page]:border-ink inline-flex items-center justify-center border-b border-transparent`}
-                >
-                  {t(item.key)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+                  <Link
+                    href={item.href}
+                    aria-current={current(item.href)}
+                    className={`${NAV_LINK} text-nav-d min-h-tap min-w-tap aria-[current=page]:border-ink inline-flex items-center justify-center border-b border-transparent`}
+                  >
+                    {t(item.key)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {/* Вход (09.10.2026, просьба пользователя): гость видит «Войти»
+          {/* Вход (09.10.2026, просьба пользователя): гость видит «Войти»
             и кнопку «Зарегистрироваться», вошедший — только «Личный
             кабинет». На мобильном места на обе нет: в строке «Войти»,
             «Зарегистрироваться» — первой кнопкой в панели меню. */}
-        {signedIn ? (
-          <Link
-            href="/account"
-            aria-current={current("/account")}
-            className="border-line text-ink hover:bg-raised hover:border-muted active:bg-line aria-[current=page]:bg-gold aria-[current=page]:border-gold ms-auto flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-full border transition-colors max-xl:w-[44px] xl:ms-0 xl:px-[18px]"
-          >
-            <Icon name="user" size={24} />
-            <span className="font-ui caps text-nav-d font-medium max-xl:sr-only">
-              {t("nav.account")}
-            </span>
-          </Link>
-        ) : (
-          <div className="ms-auto flex shrink-0 items-center gap-[8px] xl:ms-0 xl:gap-[20px]">
+          {signedIn ? (
             <Link
-              href="/login"
-              aria-current={current("/login")}
-              className={`${NAV_LINK} text-nav-d min-h-tap min-w-tap aria-[current=page]:border-ink inline-flex items-center justify-center border-b border-transparent px-[4px]`}
+              href="/account"
+              aria-current={current("/account")}
+              className="border-line text-ink hover:bg-raised hover:border-muted active:bg-line aria-[current=page]:bg-gold aria-[current=page]:border-gold ms-auto flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-full border transition-colors max-xl:w-[44px] xl:ms-0 xl:px-[18px]"
             >
-              {t("nav.login")}
+              <Icon name="user" size={24} />
+              <span className="font-ui caps text-nav-d font-medium max-xl:sr-only">
+                {t("nav.account")}
+              </span>
             </Link>
-            {/* Кнопка прячется обёрткой, а не своим классом: у самой кнопки
+          ) : (
+            <div className="ms-auto flex shrink-0 items-center gap-[8px] xl:ms-0 xl:gap-[20px]">
+              <Link
+                href="/login"
+                onClick={openAuth("login")}
+                aria-current={current("/login")}
+                className={`${NAV_LINK} text-nav-d min-h-tap min-w-tap aria-[current=page]:border-ink inline-flex items-center justify-center border-b border-transparent px-[4px]`}
+              >
+                {t("nav.login")}
+              </Link>
+              {/* Кнопка прячется обёрткой, а не своим классом: у самой кнопки
                 в базовых классах уже есть inline-flex, и он перебивает hidden. */}
-            <div className="hidden xl:block">
-              <Button href="/register" labelKey="nav.register" variant="header" />
+              <div className="relative hidden xl:block">
+                <Button
+                  href="/register"
+                  labelKey="nav.register"
+                  variant="header"
+                  onClick={openAuth("register")}
+                />
+                {/* Висит под кнопкой и заходит на страницу, поэтому прячется
+                  при прокрутке и пропускает нажатия сквозь себя. */}
+                {giftNote ? (
+                  <div
+                    className={`pointer-events-none absolute end-0 top-full pt-[7px] transition-[opacity,visibility] ${scrolled ? "invisible opacity-0" : ""}`}
+                  >
+                    <div className="gift-note relative">
+                      <span
+                        aria-hidden="true"
+                        className="bg-gold absolute end-[40px] top-[-5px] size-[12px] rotate-45"
+                      />
+                      <GiftNote className="bg-gold relative rounded-full px-[16px] py-[6px] whitespace-nowrap" />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          <button
+            ref={burgerRef}
+            type="button"
+            onClick={(event) => {
+              // detail 0 — нажатие Enter или пробелом, без указателя.
+              focusPanel.current = event.detail === 0;
+              setOpen((value) => !value);
+            }}
+            aria-label={t("nav.menu")}
+            aria-expanded={open}
+            aria-controls={panelId}
+            className="size-tap text-ink hover:text-gold-deep active:text-gold-deep ms-[6px] flex items-center justify-center transition-colors xl:hidden"
+          >
+            <Icon name="burger" size={32} />
+          </button>
+        </div>
+
+        {open ? (
+          // Поверх страницы: абсолютом от низа шапки (она sticky — это
+          // тоже позиционированный предок), во всю ширину экрана.
+          <div
+            id={panelId}
+            ref={panelRef}
+            className="bg-canvas border-line shadow-card absolute inset-x-0 top-full border-b xl:hidden"
+          >
+            <div className="page-shell pb-5">
+              <nav aria-label={t("nav.menu")}>
+                <ul>
+                  {NAV.map((item) => (
+                    <li key={item.href} className="border-line border-t">
+                      <Link
+                        href={item.href}
+                        aria-current={current(item.href)}
+                        onClick={() => setOpen(false)}
+                        className={`${NAV_LINK} text-menu min-h-tap flex items-center`}
+                      >
+                        {t(item.key)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              {/* Гостю — регистрация (в строке шапки для неё нет места),
+              вошедшему — «Создать открытку»: кабинет уже значком в шапке. */}
+              {signedIn ? (
+                <Button href="/editor" labelKey="cta.create" className="mt-5" />
+              ) : (
+                <>
+                  <Button
+                    href="/register"
+                    labelKey="nav.register"
+                    className="mt-5"
+                    onClick={openAuth("register")}
+                  />
+                  <GiftNote className="mt-[12px]" />
+                </>
+              )}
             </div>
           </div>
-        )}
-
-        <button
-          ref={burgerRef}
-          type="button"
-          onClick={(event) => {
-            // detail 0 — нажатие Enter или пробелом, без указателя.
-            focusPanel.current = event.detail === 0;
-            setOpen((value) => !value);
-          }}
-          aria-label={t("nav.menu")}
-          aria-expanded={open}
-          aria-controls={panelId}
-          className="size-tap text-ink hover:text-gold-deep active:text-gold-deep ms-[6px] flex items-center justify-center transition-colors xl:hidden"
-        >
-          <Icon name="burger" size={32} />
-        </button>
-      </div>
-
-      {open ? (
-        // Поверх страницы: абсолютом от низа шапки (она sticky — это
-        // тоже позиционированный предок), во всю ширину экрана.
-        <div
-          id={panelId}
-          ref={panelRef}
-          className="bg-canvas border-line shadow-card absolute inset-x-0 top-full border-b xl:hidden"
-        >
-          <div className="page-shell pb-5">
-            <nav aria-label={t("nav.menu")}>
-              <ul>
-                {NAV.map((item) => (
-                  <li key={item.href} className="border-line border-t">
-                    <Link
-                      href={item.href}
-                      aria-current={current(item.href)}
-                      onClick={() => setOpen(false)}
-                      className={`${NAV_LINK} text-menu min-h-tap flex items-center`}
-                    >
-                      {t(item.key)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            {/* Гостю — регистрация (в строке шапки для неё нет места),
-              вошедшему — «Создать открытку»: кабинет уже значком в шапке. */}
-            {signedIn ? (
-              <Button href="/editor" labelKey="cta.create" className="mt-5" />
-            ) : (
-              <Button href="/register" labelKey="nav.register" className="mt-5" />
-            )}
-          </div>
-        </div>
-      ) : null}
-    </header>
+        ) : null}
+      </header>
+      <AuthPopup mode={authMode} onSwitch={setAuthMode} onClose={closeAuth} />
+    </>
   );
 }

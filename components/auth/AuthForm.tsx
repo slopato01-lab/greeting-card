@@ -16,6 +16,10 @@ import { type TextKey, t } from "@/lib/i18n";
  * (обязательна и на сервере) и подписи. Аккаунт создаётся при первом
  * верном коде, поэтому «Войти» с новой почтой тоже работает.
  *
+ * Живёт на страницах /login и /register и в попапе шапки (AuthPopup).
+ * В попапе `onSwitch` меняет вход на регистрацию на месте, без перехода,
+ * а «Подробнее» о данных открывается в новой вкладке — введённое цело.
+ *
  * Макета нет: панель и поля собраны из токенов страниц сайта
  * (серая панель, белая карточка, пилюли-кнопки).
  *
@@ -24,7 +28,7 @@ import { type TextKey, t } from "@/lib/i18n";
  * переход в кабинет. Уже вошедшего сразу уводит туда же.
  */
 
-type Mode = "login" | "register";
+export type AuthMode = "login" | "register";
 
 const FIELD =
   "font-ui text-card xl:text-card-d text-ink bg-paper border-line hover:border-muted " +
@@ -42,7 +46,13 @@ function errorKey(error: ActionError, step: "email" | "code"): TextKey {
   return `auth.error.${error}`;
 }
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({
+  mode,
+  onSwitch,
+}: {
+  mode: AuthMode;
+  onSwitch?: (mode: AuthMode) => void;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -187,7 +197,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 className="font-ui text-note xl:text-note-d text-body leading-[1.5]"
               >
                 {t("auth.consent")}.{" "}
-                <Link href="/privacy" className="text-ink underline underline-offset-4">
+                <Link
+                  href="/privacy"
+                  target={onSwitch === undefined ? undefined : "_blank"}
+                  className="text-ink underline underline-offset-4"
+                >
                   {t("auth.consent.link")}
                 </Link>
               </label>
@@ -274,14 +288,28 @@ export function AuthForm({ mode }: { mode: Mode }) {
       ) : (
         <p className="font-ui text-note xl:text-note-d text-body flex flex-wrap items-center gap-x-[8px]">
           {t(mode === "login" ? "auth.to-register" : "auth.to-login")}
-          <Link
-            href={`${mode === "login" ? "/register" : "/login"}${
-              next === "/account" ? "" : `?next=${encodeURIComponent(next)}`
-            }`}
-            className={LINK}
-          >
-            {t(mode === "login" ? "nav.register" : "nav.login")}
-          </Link>
+          {onSwitch === undefined ? (
+            <Link
+              href={`${mode === "login" ? "/register" : "/login"}${
+                next === "/account" ? "" : `?next=${encodeURIComponent(next)}`
+              }`}
+              className={LINK}
+            >
+              {t(mode === "login" ? "nav.register" : "nav.login")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                onSwitch(mode === "login" ? "register" : "login");
+              }}
+              className={LINK}
+            >
+              {t(mode === "login" ? "nav.register" : "nav.login")}
+            </button>
+          )}
         </p>
       )}
     </form>

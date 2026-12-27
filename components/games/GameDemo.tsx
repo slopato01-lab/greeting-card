@@ -27,6 +27,10 @@ import { t } from "@/lib/i18n";
  * вверх, две карточки открыты. Обращение и подпись — образец из видео
  * («Ты лучший», «Тебе от меня»), в настоящей открытке их пишет автор.
  *
+ * Карточка целиком помещается на экран (27.12.2026, просьба
+ * пользователя): высота превью — остаток экрана после шапки и текста.
+ * На мобильном обращение и подпись не показываются, они есть в попапе.
+ *
  * Зерно постоянное: у всех посетителей одна раскладка, как у одной
  * открытки. Каждое открытие попапа начинает игру заново.
  */
@@ -50,7 +54,7 @@ function Preview({ kind }: { kind: GameKind }) {
         width={720}
         height={1074}
         loading="lazy"
-        className="rounded-card xl:rounded-card-d bg-photo aspect-square w-full object-cover object-top"
+        className="rounded-card xl:rounded-card-d bg-photo mx-auto aspect-square h-full w-auto object-cover object-top"
       />
     );
   }
@@ -65,26 +69,29 @@ function Preview({ kind }: { kind: GameKind }) {
         width={1000}
         height={1000}
         loading="lazy"
-        className="rounded-card xl:rounded-card-d bg-photo aspect-square w-full object-cover"
+        className="rounded-card xl:rounded-card-d bg-photo mx-auto aspect-square h-full w-auto object-cover"
       />
     );
   }
   return (
-    <div aria-hidden="true" className="grid grid-cols-4 gap-[8px]">
+    <div
+      aria-hidden="true"
+      className="mx-auto grid aspect-square h-full grid-cols-4 grid-rows-3 gap-[4px] md:gap-[8px]"
+    >
       {Array.from({ length: 12 }, (_, card) => {
         const photo = MEMORY_PREVIEW_OPEN[card];
         return photo === undefined ? (
           <span
             key={card}
-            className="memory-back rounded-inner text-gold-deep flex aspect-[3/4] items-center justify-center"
+            className="memory-back rounded-inner text-gold-deep flex min-h-0 items-center justify-center"
           >
-            <Icon name="planet" size={24} />
+            <Icon name="planet" size={24} className="size-[40%] max-w-[24px]" />
           </span>
         ) : (
           <span
             key={card}
             style={{ backgroundImage: `url("${photo}")` }}
-            className="rounded-inner bg-photo ring-gold aspect-[3/4] bg-cover bg-center ring-2"
+            className="rounded-inner bg-photo ring-gold min-h-0 bg-cover bg-center ring-2"
           />
         );
       })}
@@ -97,18 +104,20 @@ export function GameDemo({ kind }: { kind: GameKind }) {
   const close = useCallback(() => setOpen(false), []);
 
   return (
-    <div className="bg-raised flex flex-col gap-[16px] p-[16px] xl:p-[20px]">
-      <p className="bg-paper font-ui caps text-badge text-ink rounded-full px-[16px] py-[10px] text-center">
+    <div className="bg-raised flex flex-col justify-center gap-[12px] p-[16px] xl:w-1/2 xl:gap-[16px] xl:p-[20px]">
+      <p className="bg-paper font-ui caps text-badge text-ink rounded-full px-[16px] py-[10px] text-center max-xl:hidden">
         {t("game.demo.title")}
       </p>
 
       <figure className="flex flex-col gap-[12px]">
-        <Preview kind={kind} />
-        <figcaption className="font-ui caps text-badge text-body text-center">
+        <div className="h-[clamp(96px,calc(100svh-540px),280px)] md:h-[clamp(96px,calc(100svh-540px),480px)] xl:h-[clamp(160px,calc(100svh-312px),560px)]">
+          <Preview kind={kind} />
+        </div>
+        <figcaption className="font-ui caps text-badge text-body text-center max-xl:hidden">
           {t("game.demo.caption")}
         </figcaption>
       </figure>
-      <Button labelKey="cta.start" onClick={() => setOpen(true)} />
+      <Button labelKey="cta.start" className="xl:w-full" onClick={() => setOpen(true)} />
 
       <GamePopup
         open={open}

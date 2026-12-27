@@ -183,7 +183,7 @@ export function PhotoPuzzle({ seed, reward, photos, cover, onDone }: GameProps) 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
         className={[
-          "rounded-card xl:rounded-card-d grid aspect-square w-full touch-none grid-cols-3 select-none motion-safe:transition-[gap] motion-safe:duration-500",
+          "rounded-card xl:rounded-card-d mx-auto grid aspect-square w-full max-w-[var(--board-max,100%)] touch-none grid-cols-3 select-none motion-safe:transition-[gap] motion-safe:duration-500",
           solved ? "gap-0 overflow-hidden" : "gap-[4px]",
         ].join(" ")}
       >

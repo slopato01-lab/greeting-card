@@ -311,7 +311,7 @@ export function Maze({ seed, reward, photos, onDone }: GameProps) {
             <img
               src={scare}
               alt=""
-              className="rounded-card xl:rounded-card-d bg-photo max-h-[60dvh] w-full object-contain"
+              className="rounded-card xl:rounded-card-d bg-photo max-h-[max(120px,min(60dvh,calc(100dvh-370px)))] w-full object-contain"
             />
           )}
           <p className="font-ui text-sub xl:text-sub-d text-ink font-medium">
@@ -332,7 +332,7 @@ export function Maze({ seed, reward, photos, onDone }: GameProps) {
             </p>
           </div>
 
-          <div className="relative perspective-[1100px]">
+          <div className="relative mx-auto w-full max-w-[var(--board-max,100%)] perspective-[1100px]">
             <div
               ref={wrapRef}
               tabIndex={0}

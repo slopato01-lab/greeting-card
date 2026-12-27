@@ -95,7 +95,7 @@ export function MemoryGame({ seed, reward, photos, onDone }: GameProps) {
 
   return (
     <div className="flex flex-col gap-[16px]">
-      <div className="relative">
+      <div className="relative mx-auto w-full max-w-[var(--board-max,100%)]">
         <ul role="list" className="grid grid-cols-4 gap-[8px] select-none">
           {state.deck.map((pair, card) => {
             const up = isFaceUp(state, card);

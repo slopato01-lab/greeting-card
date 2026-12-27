@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { MouseEvent } from "react";
 
 import { Icon } from "@/components/Icon";
 import { t, type TextKey } from "@/lib/i18n";
@@ -18,7 +19,8 @@ import { t, type TextKey } from "@/lib/i18n";
  * Подпись приходит ключом словаря, а не строкой: придумывать текст
  * в коде нельзя.
  *
- * С `href` это ссылка, без него — кнопка, у которой есть выключенное
+ * С `href` это ссылка (`onClick` у неё — перехват: шапка открывает
+ * попап регистрации вместо перехода), без него — кнопка, у которой есть выключенное
  * состояние и состояние загрузки. Наведение и нажатие подмешивают
  * к золоту тёмный --ink, к тёмной пилюле — белую основу, на 12% и 24%. Фокус приходит из globals.css.
  *
@@ -34,7 +36,10 @@ type ButtonCommon = {
 };
 
 type ButtonProps =
-  | (ButtonCommon & { href: string })
+  | (ButtonCommon & {
+      href: string;
+      onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+    })
   | (ButtonCommon & {
       href?: undefined;
       type?: "button" | "submit";
@@ -102,7 +107,11 @@ export function Button(props: ButtonProps) {
   if (props.href !== undefined) {
     if (props.href.startsWith("/")) {
       return (
-        <Link href={props.href} className={classes}>
+        <Link
+          href={props.href}
+          className={classes}
+          {...(props.onClick === undefined ? {} : { onClick: props.onClick })}
+        >
           {t(labelKey)}
           <Arrow />
         </Link>
@@ -110,7 +119,7 @@ export function Button(props: ButtonProps) {
     }
 
     return (
-      <a href={props.href} className={classes}>
+      <a href={props.href} onClick={props.onClick} className={classes}>
         {t(labelKey)}
         <Arrow />
       </a>
